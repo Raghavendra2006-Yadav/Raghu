@@ -1,0 +1,13 @@
+<% layout('layouts/boilerplate') %>
+
+<section class="login-container d-flex justify-content-center align-items-center">
+  <div class="login-card shadow-lg p-4 rounded-4">
+    <h2 class="text-center mb-4 fw-bold">🎓 Student Login</h2>
+
+    <form action="/login/student" method="POST">
+      <input type="email" class="form-control mb-3" placeholder="Enter Student Email" required>
+      <input type="password" class="form-control mb-3" placeholder="Enter Password" required>
+      <button class="btn btn-primary w-100 py-2">Login</button>
+    </form>
+  </div>
+</section>
