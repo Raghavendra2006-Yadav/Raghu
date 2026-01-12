@@ -317,6 +317,9 @@ table td {
 
 
 
+
+
+
 /* ===== FIX CARD TEXT VISIBILITY ===== */
 .admin-card h5 {
   color: #212529;      /* Dark readable heading */
@@ -333,6 +336,31 @@ table td {
 
 
 
+/* 🌙 DARK THEME */
+html[data-theme="dark"] .about-hero {
+  background:
+    radial-gradient(circle at top right, rgba(78,115,223,.15), transparent 40%),
+    radial-gradient(circle at bottom left, rgba(28,200,138,.15), transparent 45%),
+    linear-gradient(135deg, #020617, #020617);
+}
+
+html[data-theme="dark"] .story-card,
+html[data-theme="dark"] .feature-card {
+  background: #0b1220;
+  color: #e5e7eb;
+}
+
+html[data-theme="dark"] .feature-card h4 {
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .feature-card p {
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .about-foot {
+  color: #94a3b8;
+}
 
 
 

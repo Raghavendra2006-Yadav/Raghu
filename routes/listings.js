@@ -30,3 +30,4 @@ const ListingSchema = new Schema({
 });
 
 module.exports = mongoose.model("Listing", ListingSchema);
+

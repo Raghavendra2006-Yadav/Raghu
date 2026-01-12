@@ -1,9 +1,21 @@
 const mongoose = require("mongoose");
 
 const feeSchema = new mongoose.Schema({
-  studentId: {
+  // 🔗 Strong link to Student
+  student: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Student",
+    required: true,
+    index: true
+  },
+
+  // 📧 Optional (for quick filtering / audit)
+  studentEmail: {
     type: String,
-    required: true
+    required: true,
+    lowercase: true,
+    trim: true,
+    index: true
   },
 
   feeType: {
@@ -27,13 +39,8 @@ const feeSchema = new mongoose.Schema({
   },
 
   receiptPdf: {
-    type: String   // PDF path (for download)
-  },
-
-  createdAt: {
-    type: Date,
-    default: Date.now
+    type: String   // PDF path
   }
-});
+}, { timestamps: true });
 
 module.exports = mongoose.model("Fee", feeSchema);

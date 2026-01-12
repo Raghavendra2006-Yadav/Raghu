@@ -15,8 +15,11 @@ const Models = require("../models");
 const Student = Models.Student;
 const Attendance = Models.Attendance;
 const Fee = Models.Fee;
-const Result = Models.Result;
+
 const Notice = Models.Notice;
+const Result = require("../models/Result");
+const generateResultPdf = require("../utils/generateResultPdf");
+
 
 /* ---------------- PHOTO UPLOAD ---------------- */
 
@@ -72,7 +75,7 @@ router.get("/dashboard/:id", async (req, res) => {
     const attendancePercent =
       totalClasses === 0 ? 0 : Math.round((totalPresent / totalClasses) * 100);
 
-    const fees = await Fee.find({ studentId: student.studentId });
+    const fees = await Fee.find({ student: student._id });
 
     const totalPaid = fees
       .filter(f => (f.status || "").toLowerCase() === "paid")
@@ -195,7 +198,9 @@ router.get("/fees/:id", async (req, res) => {
   const student = await Student.findById(req.params.id);
   if (!student) return res.send("Student not found!");
 
-  const fees = await Fee.find({ studentId: student.studentId });
+  const fees = await Fee.find({
+    student: student._id   // 🔥 ObjectId match
+  }).sort({ createdAt: -1 });
 
   res.render("student/fees", {
     student,
@@ -204,6 +209,32 @@ router.get("/fees/:id", async (req, res) => {
     title: "Fees & Payments"
   });
 });
+
+
+// ===============================
+// 📄 DOWNLOAD FEE RECEIPT (PDF)
+// ===============================
+router.get("/fees/receipt/:feeId", async (req, res) => {
+  try {
+    const fee = await Fee.findById(req.params.feeId);
+
+    if (!fee || !fee.receiptPdf) {
+      return res.status(404).send("Receipt not found");
+    }
+
+    const filePath = path.join(process.cwd(), fee.receiptPdf);
+
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).send("PDF file missing");
+    }
+
+    res.download(filePath, `Fee_Receipt_${fee._id}.pdf`);
+  } catch (err) {
+    console.error("❌ Receipt Download Error:", err);
+    res.status(500).send("Server error");
+  }
+});
+
 
 /* =================================================
    5️⃣ RESULTS PAGE
@@ -261,7 +292,81 @@ router.post(
   }
 );
 
+
+   //for generating attendence  pdf
+
+
+
+const generateAttendancePdf = require("../utils/generateAttendancePdf");
+
+router.get("/attendance/:id/download-pdf", async (req, res) => {
+  const student = await Student.findById(req.params.id);
+  if (!student) return res.send("Student not found!");
+
+  const currentMonth = new Date().toISOString().slice(0, 7);
+
+  const records = await Attendance.find({
+    date: { $regex: `^${currentMonth}` },
+    $or: [{ present: student.roll }, { absent: student.roll }]
+  });
+
+  const attendanceMap = {};
+
+  records.forEach(r => {
+    const subject = r.courseId;
+    if (!attendanceMap[subject]) {
+      attendanceMap[subject] = { present: 0, total: 0 };
+    }
+    attendanceMap[subject].total++;
+    if (r.present.includes(student.roll)) {
+      attendanceMap[subject].present++;
+    }
+  });
+
+  const attendance = subjects.map(sub => {
+    const rec = attendanceMap[sub] || { present: 0, total: 0 };
+    return {
+      subject: sub,
+      present: rec.present,
+      total: rec.total
+    };
+  });
+
+  generateAttendancePdf(res, student, attendance);
+});
+
+//for generating result pdf
+
+router.get("/results/:id/download/:semester", async (req, res) => {
+  try {
+    const { id, semester } = req.params;
+
+    // 1️⃣ Get student by ObjectId
+    const student = await Student.findById(id);
+    if (!student) return res.send("Student not found");
+
+    // 2️⃣ Get result using studentId STRING
+    const result = await Result.findOne({
+      studentId: student.studentId,   // ✅ CORRECT
+      semester: Number(semester)
+    });
+
+    if (!result) return res.send("Result not found");
+
+    // 3️⃣ Generate PDF
+    generateResultPdf(res, student, result);
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).send("Error generating result PDF");
+  }
+});
+
+
+
+
 module.exports = router;
+
 
 
 

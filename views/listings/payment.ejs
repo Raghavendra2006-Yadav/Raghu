@@ -222,3 +222,32 @@ document.getElementById("payBtn").onclick = async function () {
   rzp.open();
 };
 </script>
+
+
+
+<!-- 
+//for dark and light theme  -->
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const btn = document.getElementById("themeToggleBtn");
+
+  const isLight = root.dataset.theme === "light";
+  root.dataset.theme = isLight ? "dark" : "light";
+
+  btn.textContent = isLight ? "🌙" : "☀️";
+  localStorage.setItem("theme", root.dataset.theme);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const root = document.documentElement;
+  const btn = document.getElementById("themeToggleBtn");
+
+  const savedTheme = localStorage.getItem("theme") || "light";
+  root.dataset.theme = savedTheme;
+
+  if (btn) {
+    btn.textContent = savedTheme === "light" ? "☀️" : "🌙";
+  }
+});
+</script>

@@ -6,6 +6,8 @@ const Student = Models.Student;
 const Notice = Models.Notice;
 const Result = Models.Result;
 
+
+
 /* =====================================================
    STUDENTS
 ===================================================== */
@@ -19,10 +21,70 @@ router.get("/add", (req, res) => {
 });
 
 // SAVE STUDENT
+
+
+// SAVE STUDENT (🔥 FIXED)
+const bcrypt = require("bcryptjs");
+const Parent = Models.Parent;
+
+// SAVE STUDENT + PARENT (🔥 FINAL FIX)
 router.post("/add", async (req, res) => {
-  await Student.create(req.body);
-  res.redirect("/admin/teacher");
+  try {
+    const {
+      password,
+      parentEmail,
+      parentPassword,
+      ...studentFields
+    } = req.body;
+
+    // 🔴 CHECK 1: Student ID already exists
+    const studentIdExists = await Student.findOne({
+      studentId: studentFields.studentId
+    });
+    if (studentIdExists) {
+      return res.send("Student ID already exists");
+    }
+
+    // 🔴 CHECK 2: Student Email already exists
+    const studentEmailExists = await Student.findOne({
+      email: studentFields.email
+    });
+    if (studentEmailExists) {
+      return res.send("Student email already exists");
+    }
+
+    // 🔴 CHECK 3: Parent Email already exists
+    const parentEmailExists = await Parent.findOne({
+      email: parentEmail
+    });
+    if (parentEmailExists) {
+      return res.send("Parent email already exists");
+    }
+
+    // 🔐 HASH STUDENT PASSWORD (ONLY STUDENT)
+    const studentHashedPassword = await bcrypt.hash(password, 10);
+
+    // ✅ CREATE STUDENT
+    const student = await Student.create({
+      ...studentFields,
+      password: studentHashedPassword
+    });
+
+    // ✅ CREATE PARENT (NO HASH HERE ❗)
+    await Parent.create({
+      email: parentEmail,
+      password: parentPassword, // schema hashes it
+      student: student._id
+    });
+
+    res.redirect("/admin/teacher");
+
+  } catch (err) {
+    console.error("❌ Error creating student/parent:", err);
+    res.send("Error adding student");
+  }
 });
+
 
 // LIST STUDENTS
 router.get("/", async (req, res) => {

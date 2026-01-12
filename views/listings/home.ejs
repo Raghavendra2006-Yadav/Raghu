@@ -325,13 +325,31 @@ footer {
 
   <div class="footer-bottom">
     <span>© 2025 EduVault. All rights reserved.</span>
-    <div class="theme-switch" onclick="toggleTheme()">🌗 Theme</div>
-  </div>
+    <!-- <div class="theme-switch" onclick="toggleTheme()">🌗 Theme</div>
+  </div> -->
 </footer>
+
+
 
 <script>
 function toggleTheme(){
-  document.documentElement.dataset.theme =
-    document.documentElement.dataset.theme === "light" ? "" : "light";
+  const root = document.documentElement;
+  const btn = document.getElementById("themeToggleBtn");
+
+  const isLight = root.dataset.theme === "light";
+
+  // toggle theme
+  root.dataset.theme = isLight ? "" : "light";
+
+  // toggle icon
+  btn.textContent = isLight ? "🌙" : "☀️";
 }
+
+// keep correct icon on reload
+document.addEventListener("DOMContentLoaded", () => {
+  const root = document.documentElement;
+  const btn = document.getElementById("themeToggleBtn");
+
+  btn.textContent = root.dataset.theme === "light" ? "☀️" : "🌙";
+});
 </script>

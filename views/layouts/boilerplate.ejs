@@ -97,15 +97,26 @@
             </a>
           </li>
 
-          <li class="nav-item">
-            <a href="/admin/fees"
-               class="nav-link <%= active === 'admin-fees' ? 'active' : '' %>">
-              <i class="fa fa-money-bill me-2"></i> Fees
-            </a>
-          </li>
 
           <li class="nav-item">
-            <a href="/admin/notices"
+            <a href="/teacher/attendance"
+            class="nav-link <%= active === 'admin-attendance' ? 'active' : '' %>">
+            <i class="fa fa-calendar-check me-2"></i> Attendance
+           </a>
+</li>
+
+<li class="nav-item">
+  <a href="/admin/teacher/results"
+     class="nav-link <%= active === 'admin-results' ? 'active' : '' %>">
+    <i class="fa fa-chart-bar me-2"></i> Results
+  </a>
+</li>
+
+
+         
+
+          <li class="nav-item">
+            <a href="/admin/teacher/notices"
                class="nav-link <%= active === 'admin-notices' ? 'active' : '' %>">
               <i class="fa fa-bell me-2"></i> Notices
             </a>

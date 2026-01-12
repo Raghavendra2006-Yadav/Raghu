@@ -2,6 +2,19 @@
 require("dotenv").config();
 const express = require("express");
 const app = express();
+const session = require("express-session");
+app.use(
+  session({
+    secret: "eduvault_secret_key",
+    resave: false,
+    saveUninitialized: false
+  })
+);
+
+
+
+
+
 const mongoose = require("mongoose");
 const methodOverride = require("method-override");
 const ejsMate = require("ejs-mate");
@@ -9,6 +22,18 @@ const path = require("path");
 const Razorpay = require("razorpay");
 const crypto = require("crypto");
 const Models = require("./models");
+const Parent = Models.Parent;
+
+// parent routes
+const parentRoutes = require("./routes/parent");
+
+
+
+const bcrypt = require("bcryptjs");
+
+const sendResetMail = require("./utils/sendResetMail");
+
+
   
 
 //for upload photo 
@@ -41,9 +66,15 @@ app.use("/teacher", teacherAttendance);
 const studentPortal = require("./routes/studentPortal");
 app.use("/student", studentPortal);
 
+// ✅ parent routes (MISSING LINE)
+app.use("/parent", parentRoutes);
+
+
+app.use("/receipts", express.static(path.join(__dirname, "receipts")));
 
 // const teacherAttendance = require("./routes/teacherAttendance");
 // app.use("/teacher", teacherAttendance);
+
 
 
 
@@ -115,18 +146,25 @@ app.post("/login", async (req, res) => {
 
   // ---------- STUDENT LOGIN ----------
   if (role === "student") {
-    const student = await Student.findOne({
-      $or: [
-        { email: user.trim() },
-        { roll: user.trim() },
-        { studentId: user.trim() }
-      ]
-    });
+  const student = await Student.findOne({
+    $or: [
+      { email: user.trim() },
+      { roll: user.trim() },
+      { studentId: user.trim() }
+    ]
+  });
 
-    if (!student) return res.send("Student not found!");
+  if (!student) return res.send("Student not found!");
 
-    return res.redirect(`/student/dashboard/${student._id}`);
-  }
+  const isMatch = await bcrypt.compare(password, student.password);
+  if (!isMatch) return res.send("Wrong password!");
+
+  // ✅ save session
+  req.session.studentId = student._id;
+
+  return res.redirect(`/student/dashboard/${student._id}`);
+}
+
 
   // ---------- ADMIN / TEACHER LOGIN ----------
   if ((role === "admin" || role === "teacher") &&
@@ -134,6 +172,20 @@ app.post("/login", async (req, res) => {
       password === "admin123") {
     return res.redirect("/admin/dashboard");
   }
+  // ---------- PARENT LOGIN ----------
+if (role === "parent") {
+  const parent = await Parent.findOne({ email: user.trim() });
+  if (!parent) return res.send("Parent not found!");
+
+  const isMatch = await bcrypt.compare(password, parent.password);
+  if (!isMatch) return res.send("Wrong password!");
+
+  // ✅ save parent session
+  req.session.parentId = parent._id;
+
+  return res.redirect(`/parent/dashboard/${parent._id}`);
+}
+
 
   // ---------- INVALID LOGIN ----------
   return res.send("Invalid Login!");
@@ -230,16 +282,65 @@ app.post("/payment-success", async (req, res) => {
     }
 
     // Send PDF Receipt
-    await sendPdfReceipt({
-      paymentId: razorpay_payment_id,
-      orderId: razorpay_order_id,
-      studentId,
-      studentName,
-      studentEmail,
-      studentPhone,
-      feeType,
-      amount
-    });
+    // 🔥 SAVE / UPDATE FEE RECORD IN DB
+// 🔥 FIND STUDENT FIRST (CRITICAL)
+// 🔥 SAFE STUDENT LOOKUP (NO CAST ERROR)
+let student = null;
+
+// 1️⃣ Try ObjectId ONLY if valid
+if (mongoose.Types.ObjectId.isValid(studentId)) {
+  student = await Student.findById(studentId);
+}
+
+// 2️⃣ Fallback to studentId / email
+if (!student) {
+  student = await Student.findOne({
+    $or: [
+      { studentId: studentId },
+      { email: studentEmail }
+    ]
+  });
+}
+
+if (!student) {
+  return res.status(404).json({
+    success: false,
+    message: "Student not found"
+  });
+}
+
+
+if (!student) {
+  return res.status(404).json({
+    success: false,
+    message: "Student not found"
+  });
+}
+
+// 🔥 SAVE FEE RECORD (CORRECT WAY)
+await Fee.create({
+  student: student._id,            // ✅ ObjectId (MATCHES schema)
+  studentEmail: student.email,     // ✅ REQUIRED field
+  feeType,
+  amount: Number(amount),
+  status: "Paid",
+  date: new Date(),
+  receiptPdf: `/receipts/receipt-${razorpay_payment_id}.pdf`
+});
+
+
+// 📄 Send PDF Receipt
+await sendPdfReceipt({
+  paymentId: razorpay_payment_id,
+  orderId: razorpay_order_id,
+  studentId,
+  studentName,
+  studentEmail,
+  studentPhone,
+  feeType,
+  amount
+});
+
 
     return res.status(200).json({
       success: true,
@@ -255,9 +356,68 @@ app.post("/payment-success", async (req, res) => {
   }
 });
 
+
+
+      //for forget password
+
+app.get("/forgot-password", (req, res) => {
+  res.render("auth/forgot-password");
+});
+
+
+
+app.post("/forgot-password", async (req, res) => {
+  const { email } = req.body;
+
+  const student = await Student.findOne({ email });
+  if (!student) return res.send("Email not registered");
+
+  const token = crypto.randomBytes(32).toString("hex");
+
+  student.resetToken = token;
+  student.resetTokenExpiry = Date.now() + 15 * 60 * 1000;
+  await student.save();
+
+  await sendResetMail(email, token);
+  res.send("Password reset link sent to email");
+});
+
+
+
+app.get("/reset-password/:token", async (req, res) => {
+  const student = await Student.findOne({
+    resetToken: req.params.token,
+    resetTokenExpiry: { $gt: Date.now() }
+  });
+
+  if (!student) return res.send("Invalid or expired link");
+
+  res.render("auth/reset-password", { token: req.params.token });
+});
+app.post("/reset-password/:token", async (req, res) => {
+  const student = await Student.findOne({
+    resetToken: req.params.token,
+    resetTokenExpiry: { $gt: Date.now() }
+  });
+
+  if (!student) return res.send("Token expired");
+
+  student.password = await bcrypt.hash(req.body.password, 10);
+  student.resetToken = undefined;
+  student.resetTokenExpiry = undefined;
+  await student.save();
+
+  res.redirect("/login");
+});
+
+
 // ================== SERVER ==================
 app.listen(8080, () => {
   console.log("🔥 Server running at http://localhost:8080");
 });   
+
+
+
+
 
 

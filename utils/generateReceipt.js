@@ -188,3 +188,5 @@ const generateReceipt = (data) => {
 
 module.exports = generateReceipt;
 
+
+

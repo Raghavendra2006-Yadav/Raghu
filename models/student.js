@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 
 const studentSchema = new mongoose.Schema({
@@ -14,7 +15,11 @@ const studentSchema = new mongoose.Schema({
     type: String,
     required: true
   },
-  email: String,
+  email: {
+    type: String,
+    unique: true,          // 🔥 IMPORTANT for login & reset
+    required: true
+  },
   phone: String,
 
   department: {
@@ -41,8 +46,18 @@ const studentSchema = new mongoose.Schema({
   gender: String,
 
   guardianPhone: String,
-  
-/* 🔽 ADD THIS (IMPORTANT) */
+
+  /* 🔐 PASSWORD (REQUIRED FOR LOGIN) */
+  password: {
+    type: String,
+    required: true
+  },
+
+  /* 🔐 FORGOT PASSWORD */
+  resetToken: String,
+  resetTokenExpiry: Date,
+
+  /* 📷 PROFILE PHOTO */
   photo: {
     type: String,
     default: "/uploads/profile/default.png"

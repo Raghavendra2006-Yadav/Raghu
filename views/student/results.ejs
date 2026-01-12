@@ -5,6 +5,33 @@
 <style>
   body{ background:#f4f6fb; }
 
+  /* ===== DOWNLOAD BUTTON ===== */
+.download-result-btn{
+  background:linear-gradient(135deg,#22c55e,#16a34a);
+  color:#fff;
+  border:none;
+  padding:12px 22px;
+  border-radius:999px;
+  font-weight:900;
+  letter-spacing:.4px;
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  box-shadow:0 14px 35px rgba(34,197,94,.45);
+  transition:all .3s ease;
+}
+
+.download-result-btn i{
+  font-size:18px;
+}
+
+.download-result-btn:hover{
+  transform:translateY(-2px) scale(1.03);
+  box-shadow:0 22px 55px rgba(34,197,94,.6);
+  background:linear-gradient(135deg,#16a34a,#15803d);
+}
+
+
   /* ===== HERO ===== */
   .result-hero{
     background:linear-gradient(135deg,#4338ca,#06b6d4);
@@ -114,6 +141,8 @@
     background:#e5e7eb;
     margin:30px 0;
   }
+
+  
 </style>
 
 <!-- ===== HERO ===== -->
@@ -131,9 +160,20 @@
 <% results.forEach(r => { %>
 
 <div class="semester-card">
+  <div class="d-flex justify-content-end mb-3">
+  <form action="/student/results/<%= student._id %>/download/<%= r.semester %>" method="GET">
+    <button class="download-result-btn">
+      <i class="bi bi-file-earmark-pdf-fill"></i>
+      Download Result
+    </button>
+  </form>
+</div>
+
 
   <!-- ===== SUMMARY ===== -->
   <div class="summary-grid">
+
+
 
     <div class="summary-box">
       <div class="summary-icon bg-blue"><i class="bi bi-calendar-check-fill"></i></div>
@@ -170,6 +210,9 @@
   </div>
 
   <div class="divider"></div>
+
+  
+
 
   <!-- ===== SUBJECT TABLE ===== -->
   <div class="table-responsive">

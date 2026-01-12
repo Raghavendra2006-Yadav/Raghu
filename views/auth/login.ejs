@@ -132,9 +132,11 @@
       <div class="mb-3">
         <label>Login As</label>
         <select name="role" class="form-select" required>
-          <option value="student">Student</option>
-          <option value="parent">Parent</option>
-          <option value="teacher">Admin</option>
+          
+          <option value="student" <%= role === "student" ? "selected" : "" %>>Student</option>
+      <option value="parent"  <%= role === "parent"  ? "selected" : "" %>>Parent</option>
+      <option value="admin"   <%= role === "admin"   ? "selected" : "" %>>Admin</option>
+
         </select>
       </div>
 
@@ -170,7 +172,8 @@
 
     <!-- LINKS -->
     <div class="login-links">
-      <a href="#">Forgot Password?</a>
+      <a href="/forgot-password">Forgot Password?</a>
+
     </div>
 
   </div>
