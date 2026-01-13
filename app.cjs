@@ -87,7 +87,7 @@ app.use("/student", studentPortal);
 app.use("/parent", parentRoutes);
 
 
-app.use("/receipts", express.static(path.join(__dirname, "receipts")));
+
 
 // const teacherAttendance = require("./routes/teacherAttendance");
 // app.use("/teacher", teacherAttendance);
