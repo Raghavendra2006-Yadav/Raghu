@@ -107,8 +107,6 @@ app.use((req, res, next) => {
 
 
 // ================== DATABASE ==================
-import mongoose from "mongoose";
-
 const MONGO_URI =
   process.env.MONGO_URI;
 
