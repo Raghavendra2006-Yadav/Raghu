@@ -1,9 +1,14 @@
 // ================== REQUIREMENTS ==================
 require("dotenv").config();
 const express = require("express");
-const app = express();
+const mongoose = require("mongoose");
 const session = require("express-session");
 const MongoStore = require("connect-mongo");
+
+const MONGO_URI =
+  process.env.MONGO_URI || "mongodb://127.0.0.1:27017/eduvault";
+const app = express();
+
 
 app.use(
   session({
@@ -20,7 +25,7 @@ app.use(
 
 
 
-const mongoose = require("mongoose");
+
 const methodOverride = require("method-override");
 const ejsMate = require("ejs-mate");
 const path = require("path");
@@ -114,9 +119,6 @@ app.use((req, res, next) => {
 // ================== DATABASE (SERVERLESS SAFE) ==================
 mongoose.set("bufferCommands", false);
 mongoose.set("strictQuery", false);
-
-const MONGO_URI =
-  process.env.MONGO_URI || "mongodb://127.0.0.1:27017/eduvault";
 
 let cached = global.mongoose;
 
