@@ -15,12 +15,12 @@ app.use(
     secret: process.env.SESSION_SECRET || "eduvault_secret_key",
     resave: false,
     saveUninitialized: false,
-    store: MongoStore.create({
+    store: MongoStore({
       mongoUrl: MONGO_URI,
+      collectionName: "sessions",
     }),
   })
 );
-
 
 
 
