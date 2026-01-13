@@ -30,8 +30,7 @@ const sendPdfReceipt = async (data) => {
             html: `
               <p>Hello <b>${data.studentName}</b>,</p>
              <p>Your <b>${data.feeType}</b> payment has been received.</p>
-
-              <p>Please find your official receipt attached.</p>
+             <p>Please find your official receipt attached.</p>
               <br>
               <p>Regards,<br><b>EduVault ERP</b></p>
             `,
@@ -90,7 +89,8 @@ const sendPdfReceipt = async (data) => {
       doc.fontSize(11).fillColor(C.navy)
         .text(`Student Name: ${data.studentName}`, 60, 175)
         .text(`Student ID: ${data.studentId}`, 60, 195)
-        .text(`Semester: ${data.semester}`, 60, 215)
+        .text(`Fee Type: ${data.feeType}`, 60, 215)
+
         .text(`Email: ${data.studentEmail}`, 300, 175)
         .text(`Phone: ${data.studentPhone}`, 300, 195);
 
