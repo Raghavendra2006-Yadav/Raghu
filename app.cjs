@@ -3,11 +3,16 @@ require("dotenv").config();
 const express = require("express");
 const app = express();
 const session = require("express-session");
+const MongoStore = require("connect-mongo");
+
 app.use(
   session({
-    secret: "eduvault_secret_key",
+    secret: process.env.SESSION_SECRET || "eduvault_secret_key",
     resave: false,
-    saveUninitialized: false
+    saveUninitialized: false,
+    store: MongoStore.create({
+      mongoUrl: MONGO_URI,
+    }),
   })
 );
 
@@ -106,42 +111,44 @@ app.use((req, res, next) => {
 // app.use("/admin/teacher", teacherRoutes);
 
 
-// ================== DATABASE & SERVER STARTUP (REPLACED) ==================
-// avoid long mongoose buffering when DB is down
+// ================== DATABASE (SERVERLESS SAFE) ==================
 mongoose.set("bufferCommands", false);
 mongoose.set("strictQuery", false);
 
 const MONGO_URI =
   process.env.MONGO_URI || "mongodb://127.0.0.1:27017/eduvault";
 
-async function startServer() {
-  try {
-    await mongoose.connect(MONGO_URI, {
-      serverSelectionTimeoutMS: 5000, // fail fast
-    });
+let cached = global.mongoose;
 
-    console.log("✅ Connected to MongoDB");
-
-    mongoose.connection.on("error", err => {
-      console.error("MongoDB connection error:", err);
-    });
-
-    mongoose.connection.on("disconnected", () => {
-      console.warn("⚠️ MongoDB disconnected");
-    });
-
-    const port = process.env.PORT || 8080;
-    app.listen(port, () => {
-      console.log(`🔥 Server running on port ${port}`);
-    });
-
-  } catch (err) {
-    console.error("❌ DB Error:", err.message);
-    process.exit(1);
-  }
+if (!cached) {
+  cached = global.mongoose = { conn: null, promise: null };
 }
 
-startServer();
+async function connectDB() {
+  if (cached.conn) return cached.conn;
+
+  if (!cached.promise) {
+    cached.promise = mongoose.connect(MONGO_URI, {
+      serverSelectionTimeoutMS: 5000,
+    });
+  }
+
+  cached.conn = await cached.promise;
+  console.log("✅ MongoDB connected");
+  return cached.conn;
+}
+
+// connect DB before every request
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    console.error("❌ DB Error:", err.message);
+    res.status(500).send("Database connection failed");
+  }
+});
+
 
 // ================== UI PAGES ==================
 app.get("/", (req, res) => res.render("listings/home", { active: "home" }));
@@ -441,11 +448,5 @@ app.post("/reset-password/:token", async (req, res) => {
   res.redirect("/login");
 });
 
-
+module.exports = app;
 // ================== SERVER ==================
-
-
-
-
-
-
