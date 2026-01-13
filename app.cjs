@@ -369,15 +369,16 @@ app.post("/payment-success", async (req, res) => {
 
     /* ================= SEND PDF RECEIPT ================= */
     await sendPdfReceipt({
-      paymentId: razorpay_payment_id,
-      studentName: student.name,
-      studentId: student.studentId,
-      semester,
-      amount,
-      studentEmail: student.email,
-      studentPhone,
-      paymentMethod: "Online Payment (Razorpay)"
-    });
+  paymentId: razorpay_payment_id,
+  studentName,
+  studentId,
+  feeType: feeType || "Academic Fee",   // ✅ FIX
+  amount,
+  studentEmail,
+  studentPhone,
+  paymentMethod: "Online Payment (Razorpay)"
+});
+
 
     /* ================= RESPONSE ================= */
     return res.status(200).json({

@@ -29,7 +29,7 @@ const sendPdfReceipt = async (data) => {
             subject: "📄 Official Fee Receipt – EduVault",
             html: `
               <p>Hello <b>${data.studentName}</b>,</p>
-             <p>Your <b>${data.feeType}</b> payment has been received.</p>
+             <p>Your payment has been received.</p>
              <p>Please find your official receipt attached.</p>
               <br>
               <p>Regards,<br><b>EduVault ERP</b></p>
