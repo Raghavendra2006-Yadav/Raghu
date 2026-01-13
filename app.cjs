@@ -106,14 +106,43 @@ app.use((req, res, next) => {
 // app.use("/admin/teacher", teacherRoutes);
 
 
-// ================== DATABASE ==================
-const MONGO_URI =
-  process.env.MONGO_URI;
+// ================== DATABASE & SERVER STARTUP (REPLACED) ==================
+const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/eduvault";
 
-mongoose
-  .connect(MONGO_URI)
-  .then(() => console.log("✅ Connected to MongoDB"))
-  .catch(err => console.log("❌ DB Error:", err));
+// avoid long mongoose buffering when DB is down
+mongoose.set("bufferCommands", false);
+mongoose.set("strictQuery", false);
+
+async function startServer() {
+  try {
+    // shorter server selection timeout helps fail fast on bad URIs / network
+    await mongoose.connect(MONGO_URI, {
+      useNewUrlParser: true,
+      useUnifiedTopology: true,
+      serverSelectionTimeoutMS: 5000
+    });
+    console.log("✅ Connected to MongoDB");
+
+    mongoose.connection.on("error", err => {
+      console.error("MongoDB connection error:", err);
+    });
+    mongoose.connection.on("disconnected", () => {
+      console.warn("MongoDB disconnected");
+    });
+
+    const port = process.env.PORT || 8080;
+    app.listen(port, () => {
+      console.log(`🔥 Server running on port ${port}`);
+    });
+
+  } catch (err) {
+    console.error("❌ DB Error:", err);
+    // exit so process manager (or developer) can restart after fixing env/network
+    process.exit(1);
+  }
+}
+
+startServer();
 
 
 // ================== UI PAGES ==================
@@ -416,9 +445,6 @@ app.post("/reset-password/:token", async (req, res) => {
 
 
 // ================== SERVER ==================
-app.listen(8080, () => {
-  console.log("🔥 Server running at http://localhost:8080");
-});   
 
 
 
