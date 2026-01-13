@@ -107,10 +107,16 @@ app.use((req, res, next) => {
 
 
 // ================== DATABASE ==================
+import mongoose from "mongoose";
+
+const MONGO_URI =
+  process.env.MONGO_URI;
+
 mongoose
-  .connect("mongodb://127.0.0.1:27017/eduvault")
+  .connect(MONGO_URI)
   .then(() => console.log("✅ Connected to MongoDB"))
   .catch(err => console.log("❌ DB Error:", err));
+
 
 // ================== UI PAGES ==================
 app.get("/", (req, res) => res.render("listings/home", { active: "home" }));
