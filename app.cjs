@@ -273,6 +273,7 @@ app.post("/payment/checkout", async (req, res) => {
       studentEmail,
       studentPhone,
       feeType,
+       semester,  
       amount
     });
 
@@ -303,7 +304,7 @@ app.post("/create-order", async (req, res) => {
   }
 });
 
-// 3️⃣ Verified Payment + Call External Receipt Email Function
+// 3️⃣ Verified Payment + Save Fee + Send Receipt
 app.post("/payment-success", async (req, res) => {
   try {
     const { 
@@ -315,94 +316,84 @@ app.post("/payment-success", async (req, res) => {
       studentEmail,
       studentPhone,
       feeType,
+      semester,
       amount
     } = req.body;
 
-    // Verify Razorpay Signature
+    /* ================= VERIFY RAZORPAY ================= */
     const sign = crypto
       .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
-      .update(razorpay_order_id + "|" + razorpay_payment_id)
+      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
       .digest("hex");
 
     if (sign !== razorpay_signature) {
-      return res.status(400).json({ success: false, message: "⚠ Payment verification failed!" });
+      return res.status(400).json({
+        success: false,
+        message: "⚠ Payment verification failed"
+      });
     }
 
-    // Send PDF Receipt
-    // 🔥 SAVE / UPDATE FEE RECORD IN DB
-// 🔥 FIND STUDENT FIRST (CRITICAL)
-// 🔥 SAFE STUDENT LOOKUP (NO CAST ERROR)
-let student = null;
+    /* ================= FIND STUDENT (SAFE) ================= */
+    let student = null;
 
-// 1️⃣ Try ObjectId ONLY if valid
-if (mongoose.Types.ObjectId.isValid(studentId)) {
-  student = await Student.findById(studentId);
-}
+    if (mongoose.Types.ObjectId.isValid(studentId)) {
+      student = await Student.findById(studentId);
+    }
 
-// 2️⃣ Fallback to studentId / email
-if (!student) {
-  student = await Student.findOne({
-    $or: [
-      { studentId: studentId },
-      { email: studentEmail }
-    ]
-  });
-}
+    if (!student) {
+      student = await Student.findOne({
+        $or: [{ studentId }, { email: studentEmail }]
+      });
+    }
 
-if (!student) {
-  return res.status(404).json({
-    success: false,
-    message: "Student not found"
-  });
-}
+    if (!student) {
+      return res.status(404).json({
+        success: false,
+        message: "Student not found"
+      });
+    }
 
+    /* ================= SAVE FEE RECORD ================= */
+    await Fee.create({
+      student: student._id,
+      studentEmail: student.email,
+      feeType,
+      semester,
+      amount: Number(amount),
+      status: "Paid",
+      paymentId: razorpay_payment_id,
+      paymentGateway: "Razorpay",
+      date: new Date(),
+      receiptPdf: "EMAILED" // ✅ Vercel-safe
+    });
 
-if (!student) {
-  return res.status(404).json({
-    success: false,
-    message: "Student not found"
-  });
-}
+    /* ================= SEND PDF RECEIPT ================= */
+    await sendPdfReceipt({
+      paymentId: razorpay_payment_id,
+      studentName: student.name,
+      studentId: student.studentId,
+      semester,
+      amount,
+      studentEmail: student.email,
+      studentPhone,
+      paymentMethod: "Online Payment (Razorpay)"
+    });
 
-// 🔥 SAVE FEE RECORD (CORRECT WAY)
-await Fee.create({
-  student: student._id,            // ✅ ObjectId (MATCHES schema)
-  studentEmail: student.email,     // ✅ REQUIRED field
-  feeType,
-  amount: Number(amount),
-  status: "Paid",
-  date: new Date(),
-  receiptPdf: `/receipts/receipt-${razorpay_payment_id}.pdf`
-});
-
-
-// 📄 Send PDF Receipt
-await sendPdfReceipt({
-  paymentId: razorpay_payment_id,
-  orderId: razorpay_order_id,
-  studentId,
-  studentName,
-  studentEmail,
-  studentPhone,
-  feeType,
-  amount
-});
-
-
+    /* ================= RESPONSE ================= */
     return res.status(200).json({
       success: true,
-      message: "📄 Verified & receipt sent!"
+      message: "✅ Payment verified, fee saved & receipt emailed"
     });
 
   } catch (err) {
-    console.error("❌ Error sending receipt:", err);
+    console.error("❌ Payment Success Error:", err);
+
     return res.status(500).json({
       success: false,
-      message: "⚠ Verified but receipt email failed!"
+      message: "Payment verified but receipt failed"
     });
   }
 });
-
 
 
       //for forget password
