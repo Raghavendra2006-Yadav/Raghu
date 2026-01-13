@@ -281,16 +281,20 @@ router.post(
   "/profile/:id/upload-photo",
   upload.single("photo"),
   async (req, res) => {
-    if (!req.file) {
-      return res.redirect("/student/profile/" + req.params.id);
+    try {
+      if (!req.file) {
+        return res.redirect("/student/profile/" + req.params.id);
+      }
+
+      await Student.findByIdAndUpdate(req.params.id, {
+        photo: req.file.path // Cloudinary URL
+      });
+
+      res.redirect("/student/profile/" + req.params.id);
+    } catch (err) {
+      console.error("PHOTO UPLOAD ERROR:", err);
+      res.status(500).send("Photo upload failed");
     }
-
-    await Student.findByIdAndUpdate(req.params.id, {
-     photo: req.file.path   // ✅ Cloudinary public URL
-
-    });
-
-    res.redirect("/student/profile/" + req.params.id);
   }
 );
 
