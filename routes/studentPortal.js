@@ -291,12 +291,14 @@ router.post(
       });
 
       res.redirect("/student/profile/" + req.params.id);
+
     } catch (err) {
-      console.error("PHOTO UPLOAD ERROR:", err);
+      console.error("❌ Photo upload error:", err);
       res.status(500).send("Photo upload failed");
     }
   }
 );
+
 
 
    //for generating attendence  pdf
