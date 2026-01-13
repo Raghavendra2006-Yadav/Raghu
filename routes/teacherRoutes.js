@@ -32,6 +32,7 @@ router.post("/add", async (req, res) => {
   try {
     const {
       password,
+     parentName,        
       parentEmail,
       parentPassword,
       ...studentFields
@@ -72,11 +73,11 @@ router.post("/add", async (req, res) => {
 
     // ✅ CREATE PARENT (NO HASH HERE ❗)
     await Parent.create({
-      email: parentEmail,
-      password: parentPassword, // schema hashes it
+    name: parentName.trim(),   // 🔥 REQUIRED
+      email: parentEmail.trim(),
+      password: parentPassword,
       student: student._id
     });
-
     res.redirect("/admin/teacher");
 
   } catch (err) {
