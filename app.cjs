@@ -273,8 +273,7 @@ app.post("/payment/checkout", async (req, res) => {
       studentEmail,
       studentPhone,
       feeType,
-       semester,  
-      amount
+     amount
     });
 
   } catch (err) {
@@ -316,7 +315,7 @@ app.post("/payment-success", async (req, res) => {
       studentEmail,
       studentPhone,
       feeType,
-      semester,
+    
       amount
     } = req.body;
 

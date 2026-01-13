@@ -122,7 +122,10 @@
     <div class="summary-card bg-paid">
       <div class="summary-title">Paid Fees</div>
       <div class="summary-value">
-        ₹<%= fees.filter(f => f.status.toLowerCase()==="paid").reduce((s,f)=>s+f.amount,0) %>
+        ₹<%= fees
+          .filter(f => (f.status || "").toLowerCase() === "paid")
+          .reduce((s, f) => s + (f.amount || 0), 0)
+        %>
       </div>
     </div>
   </div>
@@ -131,7 +134,10 @@
     <div class="summary-card bg-due">
       <div class="summary-title">Pending Dues</div>
       <div class="summary-value">
-        ₹<%= fees.filter(f => f.status.toLowerCase()!=="paid").reduce((s,f)=>s+f.amount,0) %>
+        ₹<%= fees
+          .filter(f => (f.status || "").toLowerCase() !== "paid")
+          .reduce((s, f) => s + (f.amount || 0), 0)
+        %>
       </div>
     </div>
   </div>
@@ -154,8 +160,8 @@
     <tbody>
       <% fees.forEach(f => { %>
       <tr>
-        <td><strong><%= f.feeType %></strong></td>
-        <td>₹<%= f.amount %></td>
+        <td><strong><%= f.feeType || "-" %></strong></td>
+        <td>₹<%= f.amount || 0 %></td>
 
         <td>
           <% if ((f.status || "").toLowerCase() === "paid") { %>
@@ -169,17 +175,16 @@
           <%= f.date ? new Date(f.date).toLocaleDateString() : "-" %>
         </td>
 
-       <td>
-  <% if (f.status.toLowerCase() === "paid" && f.paymentId) { %>
-    <a href="/student/receipt/<%= f.paymentId %>" class="btn-receipt">
-      <i class="bi bi-file-earmark-pdf-fill"></i>
-      Download
-    </a>
-  <% } else { %>
-    —
-  <% } %>
-</td>
-
+        <td>
+          <% if ((f.status || "").toLowerCase() === "paid" && f.paymentId) { %>
+            <a href="/student/receipt/<%= f.paymentId %>" class="btn-receipt">
+              <i class="bi bi-file-earmark-pdf-fill"></i>
+              Download
+            </a>
+          <% } else { %>
+            —
+          <% } %>
+        </td>
       </tr>
       <% }) %>
     </tbody>
