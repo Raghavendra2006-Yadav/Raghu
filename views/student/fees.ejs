@@ -171,10 +171,11 @@
 
         <td>
           <% if(f.status.toLowerCase() === "paid" && f.receiptPdf){ %>
-            <a href="<%= f.receiptPdf %>" target="_blank" class="btn-receipt">
-              <i class="bi bi-file-earmark-pdf-fill"></i>
-              Download
-            </a>
+            <a href="/student/receipt/<%= f.paymentId %>" class="btn-receipt">
+           <i class="bi bi-file-earmark-pdf-fill"></i>
+           Download
+</a>
+
           <% } else { %>
             —
           <% } %>
