@@ -1,12 +1,32 @@
 
 
 
+const fs = require("fs");
 
-
-const multer = require("multer");
 const path = require("path");
 const express = require("express");
 const router = express.Router();
+
+const multer = require("multer");              // ✅ FIRST
+const { storage } = require("../utils/cloudinary");  // ✅ AFTER
+
+
+
+
+
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 2 * 1024 * 1024 },
+  fileFilter(req, file, cb) {
+    if (!file.mimetype.startsWith("image/")) {
+      return cb(new Error("Only image files allowed"));
+    }
+    cb(null, true);
+  }
+});
+
+
 
 // ⭐ Global subject list
 const subjects = require("../utils/subjects");
@@ -23,25 +43,6 @@ const generateResultPdf = require("../utils/generateResultPdf");
 
 /* ---------------- PHOTO UPLOAD ---------------- */
 
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, "uploads/profile");
-  },
-  filename: (req, file, cb) => {
-    cb(null, req.params.id + path.extname(file.originalname));
-  }
-});
-
-const upload = multer({
-  limits: { fileSize: 2 * 1024 * 1024 },
-  fileFilter(req, file, cb) {
-    if (!file.mimetype.startsWith("image/")) {
-      return cb(new Error("Only image files allowed"));
-    }
-    cb(null, true);
-  },
-  storage
-});
 
 /* ---------------- HELPER ---------------- */
 
@@ -285,7 +286,8 @@ router.post(
     }
 
     await Student.findByIdAndUpdate(req.params.id, {
-      photo: "/uploads/profile/" + req.file.filename
+     photo: req.file.path   // ✅ Cloudinary public URL
+
     });
 
     res.redirect("/student/profile/" + req.params.id);
