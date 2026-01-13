@@ -3,7 +3,7 @@ require("dotenv").config();
 const express = require("express");
 const mongoose = require("mongoose");
 const session = require("express-session");
-const MongoStore = require("connect-mongo");
+const MongoStore = require("connect-mongo").default;
 
 const MONGO_URI =
   process.env.MONGO_URI || "mongodb://127.0.0.1:27017/eduvault";
@@ -15,12 +15,19 @@ app.use(
     secret: process.env.SESSION_SECRET || "eduvault_secret_key",
     resave: false,
     saveUninitialized: false,
-    store: MongoStore({
+    store: MongoStore.create({
       mongoUrl: MONGO_URI,
       collectionName: "sessions",
+      stringify: false,
     }),
+    cookie: {
+      secure: process.env.NODE_ENV === "production",
+      httpOnly: true,
+      maxAge: 1000 * 60 * 60 * 24, // 1 day
+    },
   })
 );
+
 
 
 
