@@ -158,7 +158,7 @@
         <td>₹<%= f.amount %></td>
 
         <td>
-          <% if(f.status.toLowerCase() === "paid"){ %>
+          <% if ((f.status || "").toLowerCase() === "paid") { %>
             <span class="status-paid">PAID</span>
           <% } else { %>
             <span class="status-due">DUE</span>
