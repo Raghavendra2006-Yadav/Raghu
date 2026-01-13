@@ -11,6 +11,7 @@ const multer = require("multer");              // ✅ FIRST
 const { storage } = require("../utils/cloudinary");  // ✅ AFTER
 
 
+const streamReceiptPdf = require("../utils/streamReceiptPdf");
 
 
 
@@ -212,29 +213,7 @@ router.get("/fees/:id", async (req, res) => {
 });
 
 
-// ===============================
-// 📄 DOWNLOAD FEE RECEIPT (PDF)
-// ===============================
-router.get("/fees/receipt/:feeId", async (req, res) => {
-  try {
-    const fee = await Fee.findById(req.params.feeId);
 
-    if (!fee || !fee.receiptPdf) {
-      return res.status(404).send("Receipt not found");
-    }
-
-    const filePath = path.join(process.cwd(), fee.receiptPdf);
-
-    if (!fs.existsSync(filePath)) {
-      return res.status(404).send("PDF file missing");
-    }
-
-    res.download(filePath, `Fee_Receipt_${fee._id}.pdf`);
-  } catch (err) {
-    console.error("❌ Receipt Download Error:", err);
-    res.status(500).send("Server error");
-  }
-});
 
 
 /* =================================================
@@ -369,6 +348,38 @@ router.get("/results/:id/download/:semester", async (req, res) => {
     res.status(500).send("Error generating result PDF");
   }
 });
+
+
+// ===============================
+// 📄 DOWNLOAD FEE RECEIPT BY PAYMENT ID (PDF)
+// ===============================
+router.get("/receipt/:paymentId", async (req, res) => {
+
+  try {
+    const { paymentId } = req.params;
+
+    const fee = await Fee.findOne({ paymentId });
+    if (!fee) return res.status(404).send("Receipt not found");
+
+    const student = await Student.findById(fee.student);
+    if (!student) return res.status(404).send("Student not found");
+
+    streamReceiptPdf(res, {
+      paymentId,
+      studentName: student.name,
+      studentId: student.studentId,
+      feeType: fee.feeType,
+      amount: fee.amount,
+      paymentMethod: fee.paymentGateway || "Online"
+    });
+
+  } catch (err) {
+    console.error("❌ Receipt download error:", err);
+    res.status(500).send("Receipt download failed");
+  }
+});
+
+
 
 
 
