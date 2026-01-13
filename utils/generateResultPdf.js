@@ -1,8 +1,10 @@
 const PDFDocument = require("pdfkit");
-const fs = require("fs");
-const path = require("path");
 
-module.exports = function generateResultPdf(res, student, result) {
+const axios = require("axios");
+
+
+module.exports = async function generateResultPdf(res, student, result) 
+{
   const doc = new PDFDocument({ size: "A4", margin: 0 });
   doc.pipe(res);
 
@@ -22,7 +24,9 @@ module.exports = function generateResultPdf(res, student, result) {
     muted: "#6b7280",
     soft: "#f8fafc",
     white: "#ffffff",
-    border: "#e5e7eb"
+    border: "#e5e7eb",
+    dark: "#111827",
+
   };
 
   /* ===================== BACKGROUND ===================== */
@@ -43,22 +47,33 @@ module.exports = function generateResultPdf(res, student, result) {
     .text("EduVault · Digital Academic Intelligence", 40, 78);
 
   /* ===================== STUDENT PHOTO ===================== */
-  const photoPath = student.photo
-    ? path.join(process.cwd(), student.photo)
-    : null;
+  /* ===================== STUDENT PHOTO (CLOUDINARY) ===================== */
+const avatarX = 460;
+const avatarY = 30;
 
-  const avatarX = 460;
-  const avatarY = 30;
+if (student.photo && student.photo.startsWith("http")) {
+  try {
+    const response = await axios.get(student.photo, {
+      responseType: "arraybuffer"
+    });
 
-  doc.circle(avatarX + 40, avatarY + 40, 42).fill("#fff");
+    const imgBuffer = Buffer.from(response.data, "binary");
 
-  if (photoPath && fs.existsSync(photoPath)) {
     doc.save()
       .circle(avatarX + 40, avatarY + 40, 40)
       .clip()
-      .image(photoPath, avatarX, avatarY, { width: 80, height: 80 })
+      .image(imgBuffer, avatarX, avatarY, {
+        width: 80,
+        height: 80
+      })
       .restore();
+
+  } catch (err) {
+    console.error("PDF photo load failed:", err.message);
   }
+}
+
+
 
   /* ===================== STUDENT CARD (FAKE SHADOW) ===================== */
   const cardY = 150;
