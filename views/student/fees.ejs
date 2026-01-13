@@ -169,17 +169,17 @@
           <%= f.date ? new Date(f.date).toLocaleDateString() : "-" %>
         </td>
 
-        <td>
-          <% if(f.status.toLowerCase() === "paid" && f.receiptPdf){ %>
-            <a href="/student/receipt/<%= f.paymentId %>" class="btn-receipt">
-           <i class="bi bi-file-earmark-pdf-fill"></i>
-           Download
-</a>
+       <td>
+  <% if (f.status.toLowerCase() === "paid" && f.paymentId) { %>
+    <a href="/student/receipt/<%= f.paymentId %>" class="btn-receipt">
+      <i class="bi bi-file-earmark-pdf-fill"></i>
+      Download
+    </a>
+  <% } else { %>
+    —
+  <% } %>
+</td>
 
-          <% } else { %>
-            —
-          <% } %>
-        </td>
       </tr>
       <% }) %>
     </tbody>
