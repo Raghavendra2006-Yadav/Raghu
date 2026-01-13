@@ -107,27 +107,27 @@ app.use((req, res, next) => {
 
 
 // ================== DATABASE & SERVER STARTUP (REPLACED) ==================
-const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/eduvault";
-
 // avoid long mongoose buffering when DB is down
 mongoose.set("bufferCommands", false);
 mongoose.set("strictQuery", false);
 
+const MONGO_URI =
+  process.env.MONGO_URI || "mongodb://127.0.0.1:27017/eduvault";
+
 async function startServer() {
   try {
-    // shorter server selection timeout helps fail fast on bad URIs / network
     await mongoose.connect(MONGO_URI, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-      serverSelectionTimeoutMS: 5000
+      serverSelectionTimeoutMS: 5000, // fail fast
     });
+
     console.log("✅ Connected to MongoDB");
 
     mongoose.connection.on("error", err => {
       console.error("MongoDB connection error:", err);
     });
+
     mongoose.connection.on("disconnected", () => {
-      console.warn("MongoDB disconnected");
+      console.warn("⚠️ MongoDB disconnected");
     });
 
     const port = process.env.PORT || 8080;
@@ -136,14 +136,12 @@ async function startServer() {
     });
 
   } catch (err) {
-    console.error("❌ DB Error:", err);
-    // exit so process manager (or developer) can restart after fixing env/network
+    console.error("❌ DB Error:", err.message);
     process.exit(1);
   }
 }
 
 startServer();
-
 
 // ================== UI PAGES ==================
 app.get("/", (req, res) => res.render("listings/home", { active: "home" }));
