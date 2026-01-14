@@ -357,7 +357,6 @@ app.post("/payment-success", async (req, res) => {
       student: student._id,
       studentEmail: student.email,
       feeType,
-      semester,
       amount: Number(amount),
       status: "Paid",
       paymentId: razorpay_payment_id,
