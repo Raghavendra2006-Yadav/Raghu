@@ -402,50 +402,83 @@ app.get("/forgot-password", (req, res) => {
 });
 
 
-
 app.post("/forgot-password", async (req, res) => {
-  const { email } = req.body;
+  try {
+    const { email } = req.body;
 
-  const student = await Student.findOne({ email });
-  if (!student) return res.send("Email not registered");
+    const student = await Student.findOne({ email });
+    if (!student) {
+      return res.send("Email not registered");
+    }
 
-  const token = crypto.randomBytes(32).toString("hex");
+    const token = crypto.randomBytes(32).toString("hex");
 
-  student.resetToken = token;
-  student.resetTokenExpiry = Date.now() + 15 * 60 * 1000;
-  await student.save();
+    student.resetToken = token;
+    student.resetTokenExpiry = Date.now() + 60 * 60 * 1000; // 1 hour
+    await student.save();
 
-  await sendResetMail(email, token);
-  res.send("Password reset link sent to email");
+    await sendResetMail(email, token);
+
+    res.send("Password reset link sent to email");
+  } catch (err) {
+    console.error("Forgot password error:", err);
+    res.status(500).send("Something went wrong");
+  }
+});
+
+
+app.get("/reset-password", async (req, res) => {
+  try {
+    const { token } = req.query;
+
+    if (!token) {
+      return res.send("Invalid reset link");
+    }
+
+    const student = await Student.findOne({
+      resetToken: token,
+      resetTokenExpiry: { $gt: Date.now() }
+    });
+
+    if (!student) {
+      return res.send("Invalid or expired reset link");
+    }
+
+    res.render("auth/reset-password", { token });
+  } catch (err) {
+    console.error("Reset password GET error:", err);
+    res.status(500).send("Server error");
+  }
 });
 
 
 
-app.get("/reset-password/:token", async (req, res) => {
-  const student = await Student.findOne({
-    resetToken: req.params.token,
-    resetTokenExpiry: { $gt: Date.now() }
-  });
 
-  if (!student) return res.send("Invalid or expired link");
-
-  res.render("auth/reset-password", { token: req.params.token });
-});
 app.post("/reset-password/:token", async (req, res) => {
-  const student = await Student.findOne({
-    resetToken: req.params.token,
-    resetTokenExpiry: { $gt: Date.now() }
-  });
+  try {
+    const { token } = req.params;
 
-  if (!student) return res.send("Token expired");
+    const student = await Student.findOne({
+      resetToken: token,
+      resetTokenExpiry: { $gt: Date.now() }
+    });
 
-  student.password = await bcrypt.hash(req.body.password, 10);
-  student.resetToken = undefined;
-  student.resetTokenExpiry = undefined;
-  await student.save();
+    if (!student) {
+      return res.send("Token expired or invalid");
+    }
 
-  res.redirect("/login");
+    student.password = await bcrypt.hash(req.body.password, 10);
+    student.resetToken = undefined;
+    student.resetTokenExpiry = undefined;
+    await student.save();
+
+    res.redirect("/login");
+  } catch (err) {
+    console.error("Reset password POST error:", err);
+    res.status(500).send("Password reset failed");
+  }
 });
+
 
 module.exports = app;
 // ================== SERVER ==================

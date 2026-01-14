@@ -10,7 +10,8 @@ module.exports = async (email, token) => {
       }
     });
 
-    const resetLink = `${process.env.FRONTEND_URL}/reset-password/${token}`;
+    const resetLink = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
+
 
     await transporter.sendMail({
       from: `"EduVault Support" <${process.env.EMAIL_USER}>`,
