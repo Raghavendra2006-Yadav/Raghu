@@ -454,9 +454,13 @@ app.get("/reset-password", async (req, res) => {
 
 
 
-app.post("/reset-password/:token", async (req, res) => {
+app.post("/reset-password", async (req, res) => {
   try {
-    const { token } = req.params;
+    const { token, password } = req.body;
+
+    if (!token) {
+      return res.send("Invalid request");
+    }
 
     const student = await Student.findOne({
       resetToken: token,
@@ -467,7 +471,7 @@ app.post("/reset-password/:token", async (req, res) => {
       return res.send("Token expired or invalid");
     }
 
-    student.password = await bcrypt.hash(req.body.password, 10);
+    student.password = await bcrypt.hash(password, 10);
     student.resetToken = undefined;
     student.resetTokenExpiry = undefined;
     await student.save();
