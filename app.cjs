@@ -427,14 +427,9 @@ app.post("/forgot-password", async (req, res) => {
 });
 
 
-app.get("/reset-password", async (req, res) => {
-  
+app.get("/reset-password/:token", async (req, res) => {
   try {
-    const { token } = req.query;
-
-    if (!token) {
-      return res.send("Invalid reset link");
-    }
+    const { token } = req.params;
 
     const student = await Student.findOne({
       resetToken: token,
@@ -455,13 +450,10 @@ app.get("/reset-password", async (req, res) => {
 
 
 
-app.post("/reset-password", async (req, res) => {
+app.post("/reset-password/:token", async (req, res) => {
   try {
-    const { token, password } = req.body;
-
-    if (!token) {
-      return res.send("Invalid request");
-    }
+    const { token } = req.params;
+    const { password } = req.body;
 
     const student = await Student.findOne({
       resetToken: token,

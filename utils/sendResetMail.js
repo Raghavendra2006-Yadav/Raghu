@@ -10,8 +10,8 @@ module.exports = async (email, token) => {
       }
     });
 
-    const resetLink = `${process.env.BACKEND_URL}/reset-password?token=${token}`;
-
+    // ✅ URL PARAM (NOT QUERY PARAM)
+    const resetLink = `${process.env.BACKEND_URL}/reset-password/${token}`;
 
     await transporter.sendMail({
       from: `"EduVault Support" <${process.env.EMAIL_USER}>`,
@@ -28,6 +28,6 @@ module.exports = async (email, token) => {
     console.log("✅ Reset email sent to:", email);
   } catch (err) {
     console.error("❌ Reset email error:", err.message);
-    throw err; // IMPORTANT: let caller know it failed
+    throw err;
   }
 };
