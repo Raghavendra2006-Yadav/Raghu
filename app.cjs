@@ -428,6 +428,7 @@ app.post("/forgot-password", async (req, res) => {
 
 
 app.get("/reset-password", async (req, res) => {
+  
   try {
     const { token } = req.query;
 

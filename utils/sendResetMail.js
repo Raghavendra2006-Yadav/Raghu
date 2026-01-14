@@ -10,7 +10,7 @@ module.exports = async (email, token) => {
       }
     });
 
-    const resetLink = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
+    const resetLink = `${process.env.BACKEND_URL}/reset-password?token=${token}`;
 
 
     await transporter.sendMail({
