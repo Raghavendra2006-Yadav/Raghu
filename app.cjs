@@ -427,7 +427,8 @@ app.post("/forgot-password", async (req, res) => {
 });
 
 
-app.get("/reset-password/:token", async (req, res) => {
+// GET reset page
+app.get("/api/reset-password/:token", async (req, res) => {
   try {
     const { token } = req.params;
 
@@ -447,10 +448,8 @@ app.get("/reset-password/:token", async (req, res) => {
   }
 });
 
-
-
-
-app.post("/reset-password/:token", async (req, res) => {
+// POST new password
+app.post("/api/reset-password/:token", async (req, res) => {
   try {
     const { token } = req.params;
     const { password } = req.body;
@@ -475,6 +474,7 @@ app.post("/reset-password/:token", async (req, res) => {
     res.status(500).send("Password reset failed");
   }
 });
+
 
 
 module.exports = app;
