@@ -440,7 +440,8 @@ app.get("/api/reset-password/:token", async (req, res) => {
     if (!student) {
       return res.send("Invalid or expired reset link");
     }
-
+ res.set("Cache-Control", "no-store");
+  
     res.render("auth/reset-password", { token });
   } catch (err) {
     console.error("Reset password GET error:", err);

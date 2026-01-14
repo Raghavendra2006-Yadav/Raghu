@@ -11,7 +11,7 @@ module.exports = async (email, token) => {
     });
 
     // ✅ URL PARAM (NOT QUERY PARAM)
-    const resetLink = `${process.env.BACKEND_URL}/api/reset-password/${token}`;
+    const resetLink = `https://eduvault.vercel.app/api/reset-password/${token}`;
 
 
     await transporter.sendMail({
